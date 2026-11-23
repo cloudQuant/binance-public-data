@@ -7,6 +7,7 @@ for Binance public data downloads.
 
 import os
 from typing import Optional
+from urllib.parse import quote
 
 
 # Base URL for Binance public data
@@ -17,13 +18,17 @@ def get_download_url(file_path: str) -> str:
     """
     Construct the full download URL for a file.
 
+    The path is percent-encoded (keeping '/') so symbols with non-ASCII
+    characters (e.g. Chinese-named instruments) can be requested safely.
+
     Args:
         file_path: Relative path from BASE_URL
 
     Returns:
         Full URL to download the file
     """
-    return f"{BASE_URL}{file_path}"
+    encoded_path = quote(file_path, safe="/")
+    return f"{BASE_URL}{encoded_path}"
 
 
 def get_data_path(
