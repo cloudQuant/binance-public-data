@@ -35,11 +35,12 @@ CACHE_FILE = os.path.join(PROJECT_ROOT, "data", "symbol_dates.json")
 DEFAULT_FOLDER = os.path.join(PROJECT_ROOT, "data")
 
 
-def ensure_interval_cache_keys():
-    """Ensure klines/markPriceKlines cache has a 15m key so the downloader
-    skips months before a symbol's listing instead of firing thousands of 404s.
-    The cache stores a `_default` start date per (market, data_type, symbol);
-    the downloader looks up by interval ('15m'), which is normally absent.
+def ensure_interval_cache_keys(interval: str = "15m"):
+    """Ensure klines/markPriceKlines cache has the requested interval key so the
+    downloader skips months before a symbol's listing instead of firing thousands
+    of 404s. The cache stores a `_default` start date per (market, data_type,
+    symbol); the downloader looks up by interval ('1m'/'15m'), which is normally
+    absent. Works for any interval, not just 15m.
     """
     if not os.path.exists(CACHE_FILE):
         return 0
@@ -49,8 +50,8 @@ def ensure_interval_cache_keys():
     um = cache.get("um", {})
     for data_type in ("klines", "markPriceKlines"):
         for symbol, vals in um.get(data_type, {}).items():
-            if isinstance(vals, dict) and "_default" in vals and "15m" not in vals:
-                vals["15m"] = vals["_default"]
+            if isinstance(vals, dict) and "_default" in vals and interval not in vals:
+                vals[interval] = vals["_default"]
                 added += 1
     if added:
         with open(CACHE_FILE, "w", encoding="utf-8") as f:
@@ -81,9 +82,9 @@ def main():
                  level=log_level_from_string(args.log_level), log_file=None)
     logger = logging.getLogger("binance_data_downloader")
 
-    added_keys = ensure_interval_cache_keys()
+    added_keys = ensure_interval_cache_keys(args.interval)
     if added_keys:
-        logger.info(f"为 {added_keys} 个符号补齐 15m 缓存起始日期（跳过上市前月份）")
+        logger.info(f"为 {added_keys} 个符号补齐 {args.interval} 缓存起始日期（跳过上市前月份）")
 
     with open(SYMBOLS_FILE, encoding="utf-8") as f:
         symbols = json.load(f)
